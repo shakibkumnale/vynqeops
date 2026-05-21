@@ -22,66 +22,19 @@
 //         // import ActionBar from './components/ActionBar'
 //         // TODO: T-08 — <ActionBar workflow={selectedWorkflow} />
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useWorkflows } from './hooks/useWorkflows'
 import FilterBar from './components/FilterBar'
 import WorkflowCard from './components/WorkflowCard'
 import DetailPanel from './components/DetailPanel'
+import SummaryPanel from './components/SummaryPanel'
+import ApiKeyModal from './components/ApiKeyModal'
 import ActivityFeed from './components/ActivityFeed'
+import StatusBadge from './components/StatusBadge'
 
 // TODO: T-08
 // import ActionBar from './components/ActionBar'
 
-// T-02: These hardcoded cards are what the grid renders.
-// They're here so the UI looks populated on first load.
-// Candidate's job: delete these and wire data?.workflows instead.
-const HARDCODED_CARDS = [
-  {
-    id: 'wf_001',
-    title: 'Q1 Reporting Automation',
-    client_name: 'Meridian Capital',
-    status: 'active',
-    priority: 1,
-    progress: 72,
-    assignee: { id: 'usr_aisha', name: 'Aisha Nkomo', avatar: 'AN' },
-    updated_at: '2026-01-14T16:22:00Z',
-    tags: ['finance', 'automation'],
-    notes: '',
-    history: [],
-    suggested_actions: ['send_update', 'escalate'],
-  },
-  {
-    id: 'wf_002',
-    title: 'Contract Review Pipeline',
-    client_name: 'Holloway & Pine',
-    status: 'blocked',
-    priority: 2,
-    progress: 45,
-    assignee: { id: 'usr_raj', name: 'Raj Mehta', avatar: 'RM' },
-    updated_at: '2026-01-13T09:15:00Z',
-    tags: ['legal', 'contracts'],
-    notes: 'Blocked on client signature.',
-    history: [],
-    suggested_actions: ['send_update', 'mark_blocked'],
-  },
-  {
-    id: 'wf_004',
-    title: 'Route Optimisation v2',
-    client_name: 'Thornfield Logistics',
-    status: 'review',
-    priority: 1,
-    progress: 88,
-    // BUG: assignee is null — WorkflowCard.jsx will crash on this card.
-    // This is intentional. Candidate must fix WorkflowCard to handle null.
-    assignee: "null",
-    // assignee: "null",
-    updated_at: '2026-01-15T11:00:00Z',
-    tags: ['logistics', 'optimization'],
-    notes: 'Needs peer review.',
-    history: [],
-    suggested_actions: ['request_review', 'assign_owner'],
-  },
-]
 
 export default function App() {
   const { data, loading, error } = useWorkflows()
@@ -91,26 +44,105 @@ export default function App() {
   const [selectedWorkflow, setSelectedWorkflow] = useState(null)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
 
-  // T-04: No loading or error UI. App just renders with empty/null state.
-  // Fix: add early returns here:
-  //   if (loading) return <div className="state-fullscreen">Loading...</div>
-  //   if (error)   return <div className="state-fullscreen">Error: {error.message}</div>
+  // T-09: AI Summary State
+  const [showApiKeyPrompt, setShowApiKeyPrompt] = useState(false)
+  const [showSummaryPanel, setShowSummaryPanel] = useState(false)
+  const [isSummarising, setIsSummarising] = useState(false)
+  const [aiSummary, setAiSummary] = useState('')
+
+  // Pagination State
+  const [visibleCount, setVisibleCount] = useState(6)
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(6)
+  }, [activeFilter, searchQuery])
+
+  // Fixed T-04: Added loading and error UI
+  if (loading) return (
+    <div className="state-fullscreen">
+      <div className="loading-spinner"></div>
+      <p>Loading workflows...</p>
+    </div>
+  )
+  if (error) return (
+    <div className="state-fullscreen">
+      <div className="error-icon">⚠️</div>
+      <p>Error: {error.message}</p>
+    </div>
+  )
 
   // T-02: `data` is loaded but not used — grid uses HARDCODED_CARDS.
   // Fix: replace HARDCODED_CARDS with filtered data?.workflows
   //
-  // T-03: Filter logic lives here but never runs because FilterBar
-  // doesn't call onFilterChange. Fix FilterBar first.
-  const displayedWorkflows = HARDCODED_CARDS
+  // Fixed T-03: Filter logic implemented
+  const displayedWorkflows = (data?.workflows || []).filter(w => {
+    const matchesFilter = activeFilter === 'all' || w.status?.toLowerCase() === activeFilter.toLowerCase();
+    const matchesSearch = !searchQuery || 
+      w.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      w.client_name?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
 
-  function handleSummarise() {
-    // T-09: Mock AI summary. Wire this up.
-    // Candidate can use the Anthropic API, a mocked response, or anything creative.
-    alert('T-09: Build the AI summary here.')
+  const visibleWorkflows = displayedWorkflows.slice(0, visibleCount);
+
+  const handleSummarise = () => {
+    const apiKey = localStorage.getItem('gemini_api_key')
+    if (!apiKey) {
+      setShowApiKeyPrompt(true)
+      return
+    }
+    generateSummary(apiKey)
+  }
+
+  const handleApiKeySubmit = (key) => {
+    localStorage.setItem('gemini_api_key', key)
+    generateSummary(key)
+  }
+
+  const generateSummary = async (apiKey) => {
+    setShowApiKeyPrompt(false)
+    setSelectedWorkflow(null) // Close detail panel if open
+    setShowSummaryPanel(true)
+    setIsSummarising(true)
+    setAiSummary('')
+
+    try {
+      const prompt = `You are an operations manager assistant. Please provide a brief 2-paragraph summary of today's active workflows and recent activity.
+      
+Workflows: ${JSON.stringify(displayedWorkflows.map(w => ({ id: w.id, title: w.title, status: w.status })))}
+
+Recent Activity: ${JSON.stringify(data?.activity_log?.slice(0, 5))}`
+
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to generate summary. Please check your API key.')
+      }
+
+      const result = await response.json()
+      setAiSummary(result.candidates[0].content.parts[0].text)
+    } catch (err) {
+      setAiSummary(`**Error:** ${err.message}`)
+    } finally {
+      setIsSummarising(false)
+    }
   }
 
   return (
     <div className="app-shell">
+      {showApiKeyPrompt && (
+        <ApiKeyModal
+          onSubmit={handleApiKeySubmit}
+          onCancel={() => setShowApiKeyPrompt(false)}
+        />
+      )}
 
       {/* Top bar */}
       <header className="topbar">
@@ -126,27 +158,19 @@ export default function App() {
         </button>
 
         <div className={`topbar-content ${isMobileNavOpen ? 'open' : ''}`}>
-          {/* Inline status count — T-07: 5th place status logic appears */}
+          {/* Status count — T-07: replaced inline logic with StatusBadge */}
           <div className="topbar-statuses">
             {['active', 'blocked', 'review'].map(s => {
-              const colours = {
-                active:  'var(--status-active)',
-                blocked: 'var(--status-blocked)',
-                review:  'var(--status-review)',
-              }
-              // Uses hardcoded cards so count is always wrong until T-02 is fixed
               const count = displayedWorkflows.filter(
                 w => w.status?.toLowerCase() === s
               ).length
               return (
-                <span
+                <StatusBadge 
                   key={s}
-                  className="status-label"
-                  style={{ color: colours[s], fontSize: '11px' }}
-                >
-                  <span className="status-dot" style={{ background: colours[s] }} />
-                  {count} {s}
-                </span>
+                  status={s}
+                  label={`${count} ${s}`}
+                  style={{ fontSize: '11px' }}
+                />
               )
             })}
           </div>
@@ -173,29 +197,52 @@ export default function App() {
           {/* Workflow grid */}
           <div className="workflow-grid-container">
             <div className="workflow-grid">
-              {displayedWorkflows.map(workflow => (
+              {visibleWorkflows.map(workflow => (
                 <WorkflowCard
                   key={workflow.id}
                   workflow={workflow}
                   isSelected={selectedWorkflow?.id === workflow.id}
-                  onClick={setSelectedWorkflow}
+                  onClick={(wf) => {
+                    setShowSummaryPanel(false);
+                    setSelectedWorkflow(wf);
+                  }}
                 />
               ))}
             </div>
+            {visibleCount < displayedWorkflows.length && (
+              <div style={{ textAlign: 'center', marginTop: '24px' }}>
+                <button 
+                  onClick={() => setVisibleCount(c => c + 6)}
+                  className="filter-btn" 
+                  style={{ padding: '8px 24px', fontSize: '13px' }}
+                >
+                  Load More Workflows
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Activity feed — T-06: shell only */}
           <ActivityFeed
             activityLog={data?.activity_log}
             users={data?.users}
+            workflows={data?.workflows}
           />
         </div>
 
-        {/* Detail panel — T-05: empty shell */}
-        <DetailPanel
-          workflow={selectedWorkflow}
-          onClose={() => setSelectedWorkflow(null)}
-        />
+        {/* Detail or Summary panel */}
+        {showSummaryPanel ? (
+          <SummaryPanel
+            summary={aiSummary}
+            loading={isSummarising}
+            onClose={() => setShowSummaryPanel(false)}
+          />
+        ) : (
+          <DetailPanel
+            workflow={selectedWorkflow}
+            onClose={() => setSelectedWorkflow(null)}
+          />
+        )}
       </div>
 
       {/* TODO: T-08 */}

@@ -16,19 +16,9 @@
 // Inline status colour map — copy-pasted again (T-07: extract to StatusBadge)
 
 import React from 'react'
+import StatusBadge from './StatusBadge'
 
-// TODO (T-07): replace this with <StatusBadge status={workflow.status} />
-function getStatusColour(status) {
-  if (!status) return 'var(--status-unknown)'
-  switch (status.toLowerCase()) {
-    case 'active':      return 'var(--status-active)'
-    case 'blocked':     return 'var(--status-blocked)'
-    case 'review':      return 'var(--status-review)'
-    case 'completed':   return 'var(--status-completed)'
-    case 'in progress': return 'var(--status-active)'
-    default:            return 'var(--status-unknown)'
-  }
-}
+
 
 export default function DetailPanel({ workflow, onClose }) {
   if (!workflow) {
@@ -89,29 +79,92 @@ export default function DetailPanel({ workflow, onClose }) {
           </button>
         </div>
 
-        {/* Inline status — T-07: this is the 3rd copy of this logic */}
         <div style={{ marginTop: '12px' }}>
-          <span className="status-label" style={{ color: getStatusColour(workflow.status) }}>
-            <span className="status-dot" style={{ background: getStatusColour(workflow.status) }} />
-            {workflow.status ?? 'unknown'}
-          </span>
+          <StatusBadge status={workflow.status} style={{ fontSize: '12px' }} />
         </div>
       </div>
 
-      {/* TODO (T-05): replace this placeholder with real content */}
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--text-muted)',
-        fontSize: '11px',
-        padding: '24px',
-        textAlign: 'center',
-        lineHeight: 1.8,
-      }}>
-        T-05: Build the rest of this panel.<br />
-        History, notes, dates, actions.
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
+        {/* Detail Body */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '12px' }}>
+            <div>
+              <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Assignee</div>
+              <div style={{ color: 'var(--text-primary)' }}>
+                {Array.isArray(workflow.assignee) 
+                  ? workflow.assignee.map(a => a.name).join(', ') 
+                  : workflow.assignee?.name || 'Unassigned'}
+              </div>
+            </div>
+            <div>
+              <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Progress</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ flex: 1, height: '4px', background: 'var(--bg-elevated)', borderRadius: '2px' }}>
+                  <div style={{
+                    width: `${Math.max(0, Math.min(100, Number(workflow.progress) || 0))}%`,
+                    height: '100%',
+                    background: 'var(--text-primary)',
+                    borderRadius: '2px'
+                  }} />
+                </div>
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {Math.max(0, Math.min(100, Number(workflow.progress) || 0))}%
+                </span>
+              </div>
+            </div>
+            <div>
+              <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Created At</div>
+              <div style={{ color: 'var(--text-primary)' }}>
+                {workflow.created_at ? new Date(typeof workflow.created_at === 'number' ? workflow.created_at * 1000 : workflow.created_at).toLocaleDateString() : 'Unknown'}
+              </div>
+            </div>
+            <div>
+              <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Due Date</div>
+              <div style={{ color: 'var(--text-primary)' }}>
+                {workflow.due_date ? new Date(workflow.due_date).toLocaleDateString() : 'No due date'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border)', margin: '8px 0' }} />
+
+          <div>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>Notes</div>
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              {workflow.notes || 'No notes available.'}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>Suggested Actions</div>
+            <div className="tags">
+              {(Array.isArray(workflow.suggested_actions) ? workflow.suggested_actions : []).map(action => (
+                <span key={action} className="tag">{action.replace('_', ' ')}</span>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border)', margin: '8px 0' }} />
+
+          <div>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: '12px', fontWeight: 600 }}>History</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {(Array.isArray(workflow.history) ? workflow.history : []).map((event, idx) => (
+                <div key={idx} style={{ fontSize: '12px', display: 'flex', gap: '8px' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--border)', marginTop: '4px', flexShrink: 0 }} />
+                  <div>
+                    <div style={{ color: 'var(--text-primary)' }}>{event.action || 'Unknown action'}</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '10px', marginTop: '2px' }}>
+                      {event.timestamp ? new Date(typeof event.timestamp === 'number' ? event.timestamp * 1000 : event.timestamp).toLocaleString() : 'Unknown time'} • {event.user || 'System'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   )

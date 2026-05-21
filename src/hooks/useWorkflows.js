@@ -9,24 +9,30 @@
 import { useState, useEffect } from 'react'
 
 export function useWorkflows() {
-  // BUG (T-04): loading starts as false — UI renders before data arrives.
-  // Should be: const [loading, setLoading] = useState(true)
-  const [loading, setLoading] = useState(false)
+  // Fixed T-04: loading starts as true
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [data, setData] = useState(null)
 
   useEffect(() => {
-    // BUG (T-04): no try/catch, no .catch() — network errors are swallowed.
-    // BUG (T-04b): Effect has no dependency array or changing deps — runs infinitely
+    // Fixed T-04: added error handling, loading lifecycle, and dependency array
+    setLoading(true)
     fetch('/data.json')
-      .then(res => res.json())
+  //  fetch('/d=ata.json') error checking 
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
+        return res.json()
+      })
       .then(json => {
         setData(json)
-        // BUG (T-04): setLoading(false) never called because loading never
-        // set to true. Candidate needs to wire the full loading lifecycle.
       })
-    // Missing: .catch(err => setError(err))
-  })
+      .catch(err => {
+        setError(err)
+      })
+      .finally(() => {
+        setLoading(false) // comment this for loading sipnner
+      })
+  }, [])
 
   return { data, loading, error }
 }

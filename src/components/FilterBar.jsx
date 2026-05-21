@@ -28,14 +28,9 @@ export default function FilterBar({
   onSearchChange,    // parent setter — should be called on input
   onSummarise,       // handler for the AI summary button (T-09)
 }) {
-  // BUG (T-03): Local state shadows the parent's activeFilter.
-  // The button highlights change locally but the prop is never updated.
-  const [activeLabel, setActiveLabel] = useState('All')
-
   function handleClick(filter) {
-    // BUG (T-03): only updates local label state — parent never notified.
-    // Fix: also call onFilterChange(filter.value)
-    setActiveLabel(filter.label)
+    // Fixed: Call parent's onFilterChange
+    if (onFilterChange) onFilterChange(filter.value)
   }
 
   return (
@@ -44,7 +39,7 @@ export default function FilterBar({
         {FILTERS.map(f => (
           <button
             key={f.value}
-            className={`filter-btn ${activeLabel === f.label ? 'active' : ''}`}
+            className={`filter-btn ${activeFilter === f.value ? 'active' : ''}`}
             onClick={() => handleClick(f)}
           >
             {f.label}
@@ -59,15 +54,14 @@ export default function FilterBar({
           placeholder="Search workflows..."
           defaultValue={searchQuery}
           onChange={e => {
-            // BUG (T-03): reads value but never calls onSearchChange
-            const _val = e.target.value
-            // onSearchChange(_val) — this line is missing
+            // Fixed: call onSearchChange
+            if (onSearchChange) onSearchChange(e.target.value)
           }}
         />
 
         {/* T-09: Summarise button — wire to onSummarise */}
         <button className="btn-summarise" onClick={onSummarise}>
-          Summarise today
+          Summarise
         </button>
       </div>
     </div>

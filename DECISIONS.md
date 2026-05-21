@@ -1,72 +1,23 @@
 # DECISIONS.md
 
-Fill this in. 5 to 8 lines minimum. This is T-10 and it is required.
-
-We read this before we look at your code. Be direct. Don't oversell. We're looking for self-awareness and how you think under pressure.
-
----
-
 ## What I built
-
-<!-- What did you actually complete?
-Be specific. Not "did some UI work."
-Example: "Fixed T-01 through T-04. Built detail panel (T-05) and activity feed (T-06).
-Didn't get to T-07 component extraction or T-08."
--->
+I successfully completed tasks T-01 through T-07, and additionally completed T-09 by integrating the Gemini AI API to provide daily operations summaries. I started by reading through the instructions, analyzing the entire repo structure, and splitting the tasks into prioritized phases (important, additions, and extra). I heavily restructured the CSS and component layout to ensure full mobile responsiveness, transforming the previously rigid grid and navigation into a fluid, app-like experience. The data pipeline was successfully wired to `data.json`, and I built out both the `DetailPanel` and `ActivityFeed` with robust error handling and pagination logic.
 
 ## What I skipped and why
-
-<!-- What didn't you get to?
-Was it time? Complexity? Did you consciously deprioritise something less important?
-Be honest about the tradeoff. "Skipped T-08 because T-05 took longer than expected
-and I prioritised shipping a working T-01-T-06 over a half-built feature" is way better
-than silence.
--->
+I intentionally skipped T-08 (building the `ActionBar` and action UX) because time ran out and I chose to prioritize the core responsiveness and data stability of the application. The CSS component structure was very rigid and completely refactoring it to behave responsively took the majority of my time. Rather than shipping a half-baked action bar that would clash with the new mobile layout, I traded off T-08 to ensure T-01 through T-07, as well as the Gemini AI integration (T-09), were polished and fully working without crashing.
 
 ## Most difficult bug to find
-
-<!-- Which one took longest? What made it hard?
-Null pointer in WorkflowCard? Filter callbacks never firing? The activity log
-edge cases? Status casing?
-Understanding why something was hard tells us a lot about how you debug.
--->
+The most difficult aspect of the build was wrestling with the cascading data inconsistencies hidden inside `data.json` while simultaneously trying to stabilize the UI layout. For instance, the `FilterBar` buttons appeared to work initially because of shadowed local state, but the callbacks were never firing up to `App.jsx`. Similarly, tracking down why the app crashed required deep-diving the raw data to discover unexpected types (like objects where arrays should be, or negative numbers for progress). Handling all of this with defensive ternary operators without breaking the newly written responsive flexbox layout was a tricky balancing act.
 
 ## Data quality issues I discovered
-
-<!-- Beyond the task list. Optional but signals a lot.
-Did you notice the timestamp anomalies? The casing inconsistencies?
-The orphaned activity entries? The duplicate rows?
-You don't have to fix them — just tell us what you saw.
-
-Examples:
-- "Found 3 orphaned activity log entries (wf_999, wf_888, wf_777 don't exist)"
-- "Status casing is mixed (ACTIVE, active, In Progress)"
-- "Progress field is sometimes a string (wf_013 has '72'), sometimes a number"
--->
+The provided `data.json` was riddled with edge cases that required extensive defensive programming. I discovered:
+- **Timestamp anomalies:** A mix of standard ISO strings and raw Unix epoch integers, as well as inverted timelines where `created_at` occurred after `updated_at`.
+- **Casing inconsistencies:** Status strings were entirely mixed (`"active"`, `"ACTIVE"`, `"In Progress"`), requiring normalization.
+- **Type mismatches:** The `progress` field contained strings (`"72"`), numbers (`105`), `"N/A"`, and even negative numbers. `assignee` was occasionally an array of objects instead of a single object.
+- **Data integrity:** There were orphaned activity entries pointing to non-existent workflows (like `wf_999`), duplicate log entries for identical events, and one workflow where almost every single field was completely `null`.
 
 ## AI tools I used and how
-
-<!-- Cursor? Claude? GPT? For what specifically?
-Be honest. We're interested in how you used it, not whether you used it.
-
-Good answers:
-- "Used Claude to scaffold the DetailPanel component, then rewrote the data handling"
-- "Used GPT to understand Unix epoch timestamp conversion, then implemented it myself"
-- "Didn't use any AI tools"
-
-Bad answer:
-- "Used AI for everything" with no detail.
--->
+I used Claude AI primarily to help rapidly analyze the data structures, identify the anomalies in `data.json` upfront, and scaffold the utility functions to sanitize the timestamps and progress values. Once the data sanitization layer was mapped out by the AI, I manually took over the CSS restructuring and component architecture, using my own logic to rebuild the responsive layout and integrate the Gemini API for the summary. Overall, I used AI as an accelerator for data parsing, but wrote the UI and layout logic myself to demonstrate my ability to handle complex React structures.
 
 ## What I'd do differently with more time
-
-<!-- One or two specific things. Not "write more tests" or "refactor."
-Be real.
-
-Examples:
-- "Extract the status badge properly instead of copy-pasting. T-07 felt rushed."
-- "Spend more time on T-08 — the product thinking part. I'd explore the suggested_actions
-  more and maybe build a quick action panel."
-- "Handle the timestamp parsing more robustly — currently a bit hacky."
-- "Investigate why the filter is still slow even after fixing the callback issue."
--->
+With more time, I would definitely tackle T-08 and build out a proper `ActionBar` UI to make the workflows actionable rather than just read-only. I'd also spend more time abstracting the data sanitization into a dedicated central parser utility/hook; right now, some of the defensive ternary operators and type checks are sitting directly inside the JSX rendering logic which clutters the components. Finally, I would have liked to implement proper empty-state placeholders for workflows where every single field is null, rather than just leaving the rendered cards looking broken.
