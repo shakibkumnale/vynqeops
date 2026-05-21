@@ -40,15 +40,17 @@ export default function FilterBar({
 
   return (
     <div className="filter-bar">
-      {FILTERS.map(f => (
-        <button
-          key={f.value}
-          className={`filter-btn ${activeLabel === f.label ? 'active' : ''}`}
-          onClick={() => handleClick(f)}
-        >
-          {f.label}
-        </button>
-      ))}
+      <div className="filter-buttons-scroll">
+        {FILTERS.map(f => (
+          <button
+            key={f.value}
+            className={`filter-btn ${activeLabel === f.label ? 'active' : ''}`}
+            onClick={() => handleClick(f)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
 
       <div className="filter-bar-right">
         <input

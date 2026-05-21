@@ -73,7 +73,8 @@ const HARDCODED_CARDS = [
     progress: 88,
     // BUG: assignee is null — WorkflowCard.jsx will crash on this card.
     // This is intentional. Candidate must fix WorkflowCard to handle null.
-    assignee: null,
+    assignee: "null",
+    // assignee: "null",
     updated_at: '2026-01-15T11:00:00Z',
     tags: ['logistics', 'optimization'],
     notes: 'Needs peer review.',
@@ -88,6 +89,7 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedWorkflow, setSelectedWorkflow] = useState(null)
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
 
   // T-04: No loading or error UI. App just renders with empty/null state.
   // Fix: add early returns here:
@@ -116,33 +118,42 @@ export default function App() {
           vynqe<span>ops</span>
         </div>
 
-        {/* Inline status count — T-07: 5th place status logic appears */}
-        <div style={{ display: 'flex', gap: '16px', marginLeft: '24px' }}>
-          {['active', 'blocked', 'review'].map(s => {
-            const colours = {
-              active:  'var(--status-active)',
-              blocked: 'var(--status-blocked)',
-              review:  'var(--status-review)',
-            }
-            // Uses hardcoded cards so count is always wrong until T-02 is fixed
-            const count = displayedWorkflows.filter(
-              w => w.status?.toLowerCase() === s
-            ).length
-            return (
-              <span
-                key={s}
-                className="status-label"
-                style={{ color: colours[s], fontSize: '11px' }}
-              >
-                <span className="status-dot" style={{ background: colours[s] }} />
-                {count} {s}
-              </span>
-            )
-          })}
-        </div>
+        <button 
+          className="mobile-nav-toggle"
+          onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+        >
+          {isMobileNavOpen ? '✕' : '☰'}
+        </button>
 
-        <div style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-muted)' }}>
-          {data ? `${data.workflows.length} workflows loaded` : 'loading data...'}
+        <div className={`topbar-content ${isMobileNavOpen ? 'open' : ''}`}>
+          {/* Inline status count — T-07: 5th place status logic appears */}
+          <div className="topbar-statuses">
+            {['active', 'blocked', 'review'].map(s => {
+              const colours = {
+                active:  'var(--status-active)',
+                blocked: 'var(--status-blocked)',
+                review:  'var(--status-review)',
+              }
+              // Uses hardcoded cards so count is always wrong until T-02 is fixed
+              const count = displayedWorkflows.filter(
+                w => w.status?.toLowerCase() === s
+              ).length
+              return (
+                <span
+                  key={s}
+                  className="status-label"
+                  style={{ color: colours[s], fontSize: '11px' }}
+                >
+                  <span className="status-dot" style={{ background: colours[s] }} />
+                  {count} {s}
+                </span>
+              )
+            })}
+          </div>
+
+          <div className="topbar-meta">
+            {data ? `${data.workflows.length} workflows loaded` : 'loading data...'}
+          </div>
         </div>
       </header>
 

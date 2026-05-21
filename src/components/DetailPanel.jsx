@@ -31,10 +31,9 @@ function getStatusColour(status) {
 }
 
 export default function DetailPanel({ workflow, onClose }) {
-  // T-05: If no workflow is selected, show the empty state.
   if (!workflow) {
     return (
-      <div className="detail-panel">
+      <div className="detail-panel empty">
         <div className="detail-panel-empty">
           Select a workflow<br />to see details
         </div>

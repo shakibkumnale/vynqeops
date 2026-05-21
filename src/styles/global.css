@@ -65,13 +65,13 @@ html, body, #root {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   padding: 0 24px;
-  height: 56px;
+  min-height: 56px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  /* BUG (T-01): flex-wrap is missing — on narrow viewports nav items overflow */
   flex-shrink: 0;
 }
 
@@ -85,6 +85,36 @@ html, body, #root {
 }
 
 .topbar-logo span {
+  color: var(--text-muted);
+}
+
+.mobile-nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 20px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.topbar-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  margin-left: 24px;
+}
+
+.topbar-statuses {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.topbar-meta {
+  margin-left: auto;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -115,11 +145,105 @@ html, body, #root {
  */
 .workflow-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 16px;
-  max-width: 1400px;
+  width: 100%;
   margin: 0 auto;
-  /* Missing: flex-wrap or response breakpoint for tablets */
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    align-items: center;
+    padding: 12px 16px;
+    justify-content: space-between;
+  }
+
+  .topbar > div {
+    min-width: 0;
+  }
+
+  .mobile-nav-toggle {
+    display: block;
+  }
+
+  .topbar-content {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    margin-left: 0;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .topbar-content.open {
+    display: flex;
+  }
+
+  .topbar-meta {
+    margin-left: 0;
+  }
+
+  .workflow-grid {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+  }
+
+  .workflow-grid-container {
+    padding: 16px;
+  }
+
+  .main-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .detail-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 80vh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    transform: translateY(100%);
+    transition: transform 0.3s ease, visibility 0.3s;
+    visibility: hidden;
+  }
+
+  .detail-panel:not(.empty) {
+    transform: translateY(0);
+    visibility: visible;
+  }
+
+  .content-area {
+    min-height: 0;
+  }
+
+  .filter-bar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .filter-bar-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-bar-right > * {
+    min-width: 0;
+  }
+
+  .search-input {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 /* ─── FILTER BAR ─────────────────────────────────────────────── */
@@ -132,6 +256,17 @@ html, body, #root {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+}
+
+.filter-buttons-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
+}
+
+.filter-buttons-scroll::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
 }
 
 .filter-btn {
@@ -148,6 +283,7 @@ html, body, #root {
   transition: all 0.15s ease;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .filter-btn:hover {
@@ -306,7 +442,7 @@ html, body, #root {
   background: var(--text-muted);
   border-radius: 2px;
   transition: width 0.3s ease;
-  /* BUG: no max-width clamp — progress:143 renders bar overflowing the container */
+  max-width: 100%;
 }
 
 .card-footer {
