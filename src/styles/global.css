@@ -170,6 +170,7 @@ html, body, #root {
     display: none;
     flex-direction: column;
     width: 100%;
+    flex: none;
     margin-left: 0;
     align-items: flex-start;
     gap: 12px;
